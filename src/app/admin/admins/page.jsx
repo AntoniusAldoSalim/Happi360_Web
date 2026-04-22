@@ -1,8 +1,13 @@
-'use client'
+﻿'use client'
 
 import { useEffect, useState } from 'react'
 
 import CrudTable from '@/components/admin/CrudTable'
+import ErrorBanner from '@/components/ui/ErrorBanner'
+import ModalShell from '@/components/ui/ModalShell'
+import { TableLoadingState } from '@/components/ui/LoadingState'
+import { useConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { useToast } from '@/components/ui/ToastProvider'
 import Button from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import api from '@/lib/api'
@@ -10,7 +15,7 @@ import { useAuthStore } from '@/store/authStore'
 
 const EMPTY_FORM = { email: '', password: '' }
 
-const COLS = [
+const columns = [
   { key: 'email', label: 'Email' },
   {
     key: 'is_active',
@@ -23,6 +28,8 @@ const COLS = [
 ]
 
 export default function AdminAdminsPage() {
+  const confirm = useConfirmDialog()
+  const toast = useToast()
   const { user } = useAuthStore()
   const [admins, setAdmins] = useState([])
   const [loading, setLoading] = useState(true)
@@ -53,19 +60,23 @@ export default function AdminAdminsPage() {
   function openAdd() {
     setForm(EMPTY_FORM)
     setEditId(null)
+    setError(null)
     setShowForm(true)
   }
 
   function openEdit(row) {
     setForm({ email: row.email, password: '' })
     setEditId(row.id)
+    setError(null)
     setShowForm(true)
   }
 
   async function handleDelete(row) {
     if (row.is_current || row.email === user?.email) return
-    if (!confirm(`Delete admin ${row.email}?`)) return
+    const approved = await confirm({ title: 'Delete admin?', description: `${row.email} will lose admin access immediately.`, confirmLabel: 'Delete admin' })
+    if (!approved) return
     await api.delete(`/api/admin/admins/${row.id}/`)
+    toast({ title: 'Admin deleted', description: `${row.email} was removed successfully.`, variant: 'success' })
     load()
   }
 
@@ -77,24 +88,16 @@ export default function AdminAdminsPage() {
     try {
       const payload = { ...form }
       if (!payload.password) delete payload.password
-
-      if (editId) {
-        await api.put(`/api/admin/admins/${editId}/`, payload)
-      } else {
-        await api.post('/api/admin/admins/', payload)
-      }
-
+      if (editId) await api.put(`/api/admin/admins/${editId}/`, payload)
+      else await api.post('/api/admin/admins/', payload)
       setShowForm(false)
+      toast({ title: editId ? 'Admin updated' : 'Admin added', description: 'Admin access settings have been updated.', variant: 'success' })
       load()
     } catch (err) {
       const detail = err.response?.data?.detail
-      if (detail && typeof detail === 'object') {
-        setError(Object.values(detail).join(' '))
-      } else if (typeof detail === 'string') {
-        setError(detail)
-      } else {
-        setError('Something went wrong. Please try again.')
-      }
+      if (detail && typeof detail === 'object') setError(Object.values(detail).join(' '))
+      else if (typeof detail === 'string') setError(detail)
+      else setError('Something went wrong. Please try again.')
     } finally {
       setSaving(false)
     }
@@ -102,13 +105,16 @@ export default function AdminAdminsPage() {
 
   return (
     <div className="p-8">
-      <h1 className="text-2xl font-extrabold text-burgundy mb-6">Admins</h1>
+      <div className="mb-6">
+        <h1 className="text-3xl font-extrabold text-burgundy">Admins</h1>
+        <p className="mt-2 text-sm font-semibold text-burgundy/62">Manage internal access with cleaner feedback and safer deletion flows.</p>
+      </div>
 
       {loading ? (
-        <p className="text-burgundy font-bold">Loading...</p>
+        <TableLoadingState title="Loading admins..." columns={2} />
       ) : (
         <CrudTable
-          columns={COLS}
+          columns={columns}
           rows={admins}
           onEdit={openEdit}
           onDelete={handleDelete}
@@ -119,42 +125,17 @@ export default function AdminAdminsPage() {
         />
       )}
 
-      {showForm && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl shadow-xl p-8 w-full max-w-md">
-            <h2 className="text-xl font-extrabold text-burgundy mb-5">
-              {editId ? 'Edit Admin' : 'New Admin'}
-            </h2>
-
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <Input
-                label="Email"
-                type="email"
-                value={form.email}
-                onChange={(event) => field('email', event.target.value)}
-                required
-              />
-              <Input
-                label={editId ? 'New Password (leave blank to keep)' : 'Password (optional - user will receive a setup email)'}
-                type="password"
-                value={form.password}
-                onChange={(event) => field('password', event.target.value)}
-              />
-
-              {error && <p className="text-red-600 text-sm font-semibold">{error}</p>}
-
-              <div className="flex gap-3 mt-2">
-                <Button type="submit" variant="burgundy" disabled={saving} className="flex-1">
-                  {saving ? 'Saving...' : 'Save'}
-                </Button>
-                <Button type="button" variant="outline" onClick={() => setShowForm(false)} className="flex-1">
-                  Cancel
-                </Button>
-              </div>
-            </form>
+      <ModalShell open={showForm} onClose={() => setShowForm(false)} title={editId ? 'Edit Admin' : 'New Admin'} description="Keep platform access controlled, traceable, and easy to update.">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <Input label="Email" type="email" value={form.email} onChange={(event) => field('email', event.target.value)} required />
+          <Input label={editId ? 'New Password (leave blank to keep)' : 'Password (optional - user will receive a setup email)'} type="password" value={form.password} onChange={(event) => field('password', event.target.value)} />
+          <ErrorBanner message={error} />
+          <div className="mt-2 flex gap-3">
+            <Button type="submit" variant="burgundy" loading={saving} className="flex-1 justify-center">{saving ? 'Saving...' : 'Save'}</Button>
+            <Button type="button" variant="outline" onClick={() => setShowForm(false)} className="flex-1 justify-center">Cancel</Button>
           </div>
-        </div>
-      )}
+        </form>
+      </ModalShell>
     </div>
   )
 }

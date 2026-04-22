@@ -2,6 +2,8 @@
 
 import { useRef } from 'react'
 
+import AuthenticatedImage from '@/components/ui/AuthenticatedImage'
+
 export default function PhotoUpload({ file, preview, onFileChange, onRemove }) {
   const inputRef = useRef(null)
 
@@ -9,7 +11,7 @@ export default function PhotoUpload({ file, preview, onFileChange, onRemove }) {
     <div className="flex flex-col items-start gap-3">
       {preview ? (
         <div className="relative inline-block">
-          <img
+          <AuthenticatedImage
             src={preview}
             alt="Uploaded preview"
             className="w-32 h-32 object-cover rounded-2xl border-2 border-golden"

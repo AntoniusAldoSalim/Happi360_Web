@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import api from '@/lib/api'
 import PageShell from '@/components/student/PageShell'
 import ReflectionCard from '@/components/student/ReflectionCard'
+import AuthenticatedImage from '@/components/ui/AuthenticatedImage'
 
 const LIKERT = ['Strongly disagree', 'Slightly disagree', 'Neutral', 'Slightly agree', 'Strongly agree']
 const MOODS  = [
@@ -81,7 +82,7 @@ function DayDetailContent() {
               {sr.photo && (
                 <>
                   <p className="text-burgundy font-semibold text-sm">Share a picture from your day.</p>
-                  <img src={sr.photo} alt="Reflection photo" className="w-36 h-36 object-cover rounded-2xl" />
+                  <AuthenticatedImage src={sr.photo} alt="Reflection photo" className="w-36 h-36 object-cover rounded-2xl" />
                 </>
               )}
             </div>

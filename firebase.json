@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "happi360-1aadc",
     "public": "out",
     "cleanUrls": true,
     "ignore": [

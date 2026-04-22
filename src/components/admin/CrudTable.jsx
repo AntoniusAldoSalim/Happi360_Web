@@ -1,6 +1,6 @@
-'use client'
+﻿'use client'
 
-import Button from '@/components/ui/Button'
+import { motion } from 'framer-motion'
 
 export default function CrudTable({
   columns,
@@ -11,25 +11,34 @@ export default function CrudTable({
   addLabel = 'Add New',
   isDeleteDisabled = () => false,
   getDeleteLabel = () => 'Delete',
+  emptyMessage = 'No entries yet.',
 }) {
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
-        <Button variant="golden" onClick={onAdd}>
+    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-5">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p className="text-lg font-extrabold text-burgundy">{rows.length} entries</p>
+          <p className="text-sm font-semibold text-burgundy/58">Manage records with quick edits and cleaner feedback.</p>
+        </div>
+        <button
+          type="button"
+          onClick={onAdd}
+          className="premium-focus rounded-full bg-golden px-5 py-2.5 text-sm font-bold text-white shadow-[0_12px_24px_rgba(245,166,35,0.22)]"
+        >
           {addLabel}
-        </Button>
+        </button>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl shadow-sm">
-        <table className="w-full bg-white text-sm">
+      <div className="premium-surface overflow-x-auto rounded-[30px] p-3">
+        <table className="w-full overflow-hidden rounded-[24px] bg-white/88 text-sm">
           <thead>
             <tr>
               {columns.map((column) => (
-                <th key={column.key} className="bg-burgundy text-white font-extrabold px-4 py-3 text-left whitespace-nowrap">
+                <th key={column.key} className="bg-[#FFF5F1] px-4 py-3 text-left font-extrabold whitespace-nowrap text-burgundy">
                   {column.label}
                 </th>
               ))}
-              <th className="bg-burgundy text-white font-extrabold px-4 py-3 text-left">Actions</th>
+              <th className="bg-[#FFF5F1] px-4 py-3 text-left font-extrabold text-burgundy">Actions</th>
             </tr>
           </thead>
 
@@ -37,24 +46,23 @@ export default function CrudTable({
             {rows.map((row, index) => {
               const deleteDisabled = isDeleteDisabled(row)
               return (
-                <tr key={row.id ?? index} className="border-b border-beige hover:bg-beige/50">
+                <tr key={row.id ?? index} className="border-b border-[#F3E2DE] transition-colors duration-200 hover:bg-[#FFF7F4] last:border-b-0">
                   {columns.map((column) => (
-                    <td key={column.key} className="px-4 py-3 text-burgundy font-semibold max-w-xs truncate">
+                    <td key={column.key} className="max-w-xs truncate px-4 py-4 font-semibold text-burgundy">
                       {column.render ? column.render(row[column.key], row) : String(row[column.key] ?? '--')}
                     </td>
                   ))}
 
-                  <td className="px-4 py-3">
-                    <div className="flex gap-2">
-                      <button onClick={() => onEdit(row)} className="text-golden font-bold text-sm hover:underline">
+                  <td className="px-4 py-4">
+                    <div className="flex gap-3">
+                      <button type="button" onClick={() => onEdit(row)} className="font-bold text-golden transition-opacity hover:opacity-65">
                         Edit
                       </button>
                       <button
+                        type="button"
                         onClick={() => onDelete(row)}
                         disabled={deleteDisabled}
-                        className={`font-bold text-sm ${
-                          deleteDisabled ? 'text-burgundy/30 cursor-not-allowed' : 'text-burgundy hover:underline'
-                        }`}
+                        className={`font-bold transition-opacity ${deleteDisabled ? 'cursor-not-allowed text-burgundy/28' : 'text-burgundy hover:opacity-65'}`}
                       >
                         {getDeleteLabel(row)}
                       </button>
@@ -64,16 +72,16 @@ export default function CrudTable({
               )
             })}
 
-            {rows.length === 0 && (
+            {rows.length === 0 ? (
               <tr>
-                <td colSpan={columns.length + 1} className="text-center text-burgundy/40 font-semibold py-8">
-                  No entries yet.
+                <td colSpan={columns.length + 1} className="px-6 py-12 text-center text-sm font-semibold text-burgundy/45">
+                  {emptyMessage}
                 </td>
               </tr>
-            )}
+            ) : null}
           </tbody>
         </table>
       </div>
-    </div>
+    </motion.div>
   )
 }

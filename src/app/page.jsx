@@ -1,7 +1,8 @@
-'use client'
+﻿'use client'
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+
 import AuthLoadingScreen from '@/components/auth/AuthLoadingScreen'
 import { useAuthStore } from '@/store/authStore'
 
@@ -23,5 +24,5 @@ export default function RootPage() {
     else router.replace('/login')
   }, [hasHydrated, role, router, status])
 
-  return <AuthLoadingScreen label="Preparing your account..." />
+  return <AuthLoadingScreen label="Preparing your account..." detail="Restoring your session and routing you to the right space." />
 }

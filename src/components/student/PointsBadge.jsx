@@ -16,10 +16,10 @@ export default function PointsBadge({ points }) {
         aria-hidden="true"
       />
       <div className="relative z-10 flex flex-col items-center justify-center">
-        <span className="text-white font-extrabold text-[32px] md:text-[34px] leading-none drop-shadow">
+        <span className="text-white font-extrabold text-[32px] md:text-[40px] leading-none drop-shadow">
           {points ?? 0}
         </span>
-        <span className="text-white font-bold text-[10px] md:text-[11px] uppercase tracking-[0.08em] drop-shadow">
+        <span className="text-white font-bold text-[10px] md:text-[18px] uppercase tracking-[0.08em] drop-shadow">
           Points
         </span>
       </div>

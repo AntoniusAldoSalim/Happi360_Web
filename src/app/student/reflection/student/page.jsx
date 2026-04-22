@@ -1,17 +1,21 @@
-'use client'
+﻿'use client'
 
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import api from '@/lib/api'
+
 import Button from '@/components/ui/Button'
 import ErrorBanner from '@/components/ui/ErrorBanner'
 import PageShell from '@/components/student/PageShell'
 import ReflectionCard from '@/components/student/ReflectionCard'
 import EmojiSelector from '@/components/student/EmojiSelector'
 import PhotoUpload from '@/components/student/PhotoUpload'
+import { PageLoadingState } from '@/components/ui/LoadingState'
+import { useToast } from '@/components/ui/ToastProvider'
+import api from '@/lib/api'
 
 export default function StudentReflectionPage() {
   const router = useRouter()
+  const toast = useToast()
   const [prompt, setPrompt] = useState(null)
   const [existing, setExisting] = useState(null)
   const [emojiRating, setEmojiRating] = useState(null)
@@ -26,27 +30,25 @@ export default function StudentReflectionPage() {
   useEffect(() => {
     async function load() {
       try {
-        const [todayRes, homeRes] = await Promise.all([
-          api.get('/api/student/today/'),
-          api.get('/api/student/home/'),
-        ])
-        setPrompt(todayRes.data)
-        if (homeRes.data.completion?.student_done) {
-          const detailRes = await api.get(`/api/student/reflections/${todayRes.data.date}/`)
-          const refl = detailRes.data.student_reflection
-          if (refl) {
-            setExisting(refl)
-            setEmojiRating(refl.emoji_rating)
-            setTextResponse(refl.text_response)
-            if (refl.photo) setPhotoPreview(refl.photo)
+        const [todayResponse, homeResponse] = await Promise.all([api.get('/api/student/today/'), api.get('/api/student/home/')])
+        setPrompt(todayResponse.data)
+        if (homeResponse.data.completion?.student_done) {
+          const detailResponse = await api.get(`/api/student/reflections/${todayResponse.data.date}/`)
+          const reflection = detailResponse.data.student_reflection
+          if (reflection) {
+            setExisting(reflection)
+            setEmojiRating(reflection.emoji_rating)
+            setTextResponse(reflection.text_response)
+            if (reflection.photo) setPhotoPreview(reflection.photo)
           }
         }
       } catch {
-        setError('Could not load today\'s prompt.')
+        setError("Could not load today's prompt.")
       } finally {
         setLoading(false)
       }
     }
+
     load()
   }, [])
 
@@ -62,12 +64,20 @@ export default function StudentReflectionPage() {
     setRemovePhoto(true)
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault()
-    if (!emojiRating) { setError('Please select an emoji rating.'); return }
-    if (!textResponse.trim()) { setError('Please write a response.'); return }
+  async function handleSubmit(event) {
+    event.preventDefault()
+    if (!emojiRating) {
+      setError('Please select an emoji rating.')
+      return
+    }
+    if (!textResponse.trim()) {
+      setError('Please write a response.')
+      return
+    }
+
     setError('')
     setSaving(true)
+
     try {
       const formData = new FormData()
       formData.append('emoji_rating', emojiRating)
@@ -80,6 +90,12 @@ export default function StudentReflectionPage() {
       } else {
         await api.post('/api/student/reflection/student/', formData)
       }
+
+      toast({
+        title: existing ? 'Reflection updated' : 'Reflection saved',
+        description: 'Your student reflection has been captured successfully.',
+        variant: 'success',
+      })
       router.push('/student')
     } catch (err) {
       setError(err.response?.data?.detail ?? 'Something went wrong. Please try again.')
@@ -89,11 +105,7 @@ export default function StudentReflectionPage() {
   }
 
   if (loading) {
-    return (
-      <div className="flex-1 flex items-center justify-center">
-        <p className="text-burgundy font-bold">Loading…</p>
-      </div>
-    )
+    return <PageLoadingState label="Loading today's reflection..." detail="Preparing your prompt, progress, and any existing response." />
   }
 
   return (
@@ -101,44 +113,30 @@ export default function StudentReflectionPage() {
       <ReflectionCard color="golden" title="My Student Reflection" badgePoints={40} prompt={prompt} existing={existing}>
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
           <div>
-            <p className="text-burgundy font-semibold mb-3">
-              {prompt?.student_statement ?? 'I stayed focused on my goal today.'}
-            </p>
+            <p className="mb-3 text-burgundy font-semibold">{prompt?.student_statement ?? 'I stayed focused on my goal today.'}</p>
             <EmojiSelector value={emojiRating} onChange={setEmojiRating} />
           </div>
 
           <div>
-            <p className="text-burgundy font-semibold mb-2">
-              {prompt?.student_followup ?? 'Share one moment you stayed focused on your goal.'}
-            </p>
+            <p className="mb-2 font-semibold text-burgundy">{prompt?.student_followup ?? 'Share one moment you stayed focused on your goal.'}</p>
             <textarea
               value={textResponse}
-              onChange={(e) => setTextResponse(e.target.value)}
+              onChange={(event) => setTextResponse(event.target.value)}
               rows={5}
-              placeholder="Write your response here…"
-              className="w-full border border-burgundy/50 rounded-2xl px-4 py-3 bg-[#FFF5F0] text-burgundy placeholder-burgundy/30 font-semibold resize-none focus:outline-none focus:border-golden"
+              placeholder="Write your response here..."
+              className="premium-focus w-full resize-none rounded-[24px] border border-[#E9C6C0] bg-[#FFF5F0] px-4 py-3 font-semibold text-burgundy placeholder:text-burgundy/32"
             />
           </div>
 
           <div>
-            <p className="text-burgundy font-semibold mb-2">Share a picture from your day.</p>
-            <PhotoUpload
-              file={photoFile}
-              preview={photoPreview}
-              onFileChange={handleFileChange}
-              onRemove={handleRemovePhoto}
-            />
+            <p className="mb-2 font-semibold text-burgundy">Share a picture from your day.</p>
+            <PhotoUpload file={photoFile} preview={photoPreview} onFileChange={handleFileChange} onRemove={handleRemovePhoto} />
           </div>
 
           <ErrorBanner message={error} />
 
-          <Button
-            type="submit"
-            variant="burgundy"
-            disabled={saving}
-            className={emojiRating && textResponse.trim() ? '' : 'opacity-30'}
-          >
-            {saving ? 'Saving…' : 'Finish'}
+          <Button type="submit" variant="burgundy" loading={saving} className="justify-center" disabled={!emojiRating || !textResponse.trim()}>
+            {saving ? 'Saving...' : 'Finish'}
           </Button>
         </form>
       </ReflectionCard>

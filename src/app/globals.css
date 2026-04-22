@@ -1,22 +1,46 @@
-@import url('https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,600&display=swap');
+﻿@import url('https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,600&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-swift: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 html,
 body {
-  background: linear-gradient(to bottom, #FFDDDA 0%, #FFEBC9 100%);
+  background: linear-gradient(to bottom, #ffddda 0%, #ffebc9 100%);
+  background-attachment: fixed;
   min-height: 100vh;
 }
 
 html {
   scrollbar-width: thin;
-  scrollbar-color: #F5A623 rgba(255, 255, 255, 0.45);
+  scrollbar-color: #f5a623 rgba(255, 255, 255, 0.45);
 }
 
 body {
-  color: #A1293B;
+  color: #a1293b;
+}
+
+::selection {
+  background: rgba(251, 177, 54, 0.34);
+  color: #7d2030;
+}
+
+button,
+input,
+textarea,
+select {
+  transition:
+    background-color 220ms var(--ease-premium),
+    border-color 220ms var(--ease-premium),
+    box-shadow 220ms var(--ease-premium),
+    color 220ms var(--ease-premium),
+    opacity 220ms var(--ease-premium),
+    transform 220ms var(--ease-premium);
 }
 
 *::-webkit-scrollbar {
@@ -30,15 +54,65 @@ body {
 }
 
 *::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #F5A623 0%, #A1293B 100%);
+  background: linear-gradient(180deg, #f5a623 0%, #a1293b 100%);
   border-radius: 999px;
   border: 2px solid rgba(255, 255, 255, 0.45);
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #FFB52F 0%, #8F2233 100%);
+  background: linear-gradient(180deg, #ffb52f 0%, #8f2233 100%);
 }
 
 *::-webkit-scrollbar-corner {
   background: transparent;
+}
+
+@layer components {
+  .premium-surface {
+    @apply border border-white/70 backdrop-blur-xl;
+    background-color: rgba(255, 255, 255, 0.86);
+    box-shadow: 0 20px 60px rgba(161, 41, 59, 0.12);
+  }
+
+  .premium-outline {
+    @apply border border-[#F1D4CF];
+    background-color: rgba(255, 255, 255, 0.84);
+    box-shadow: 0 12px 30px rgba(161, 41, 59, 0.08);
+  }
+
+  .premium-focus {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBB136]/65 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFF4EF];
+  }
+
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(90deg, rgba(255, 244, 239, 0.92) 0%, rgba(255, 237, 231, 0.92) 100%);
+  }
+
+  .shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.72) 50%, transparent 100%);
+    animation: shimmer 1.85s var(--ease-premium) infinite;
+  }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

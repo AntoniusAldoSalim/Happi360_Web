@@ -1,5 +1,6 @@
-'use client'
+﻿'use client'
 
+import { motion } from 'framer-motion'
 import { useRouter } from 'next/navigation'
 
 const menuItems = [
@@ -20,12 +21,13 @@ export default function SideMenu({ onClose }) {
   }
 
   return (
-    <div className="w-[290px] max-w-[calc(100vw-2rem)] bg-[#FFF9F6] rounded-[26px] shadow-xl py-5 px-6">
-      <div className="flex items-center justify-between mb-5">
-        <span className="text-golden font-medium text-[18px] leading-none uppercase">Menu</span>
+    <motion.div className="premium-surface w-[292px] max-w-[calc(100vw-2rem)] rounded-[28px] px-6 py-5">
+      <div className="mb-5 flex items-center justify-between">
+        <span className="text-[18px] font-medium uppercase leading-none text-golden">Menu</span>
         <button
+          type="button"
           onClick={onClose}
-          className="text-golden font-light text-[24px] leading-none hover:opacity-60 transition-opacity"
+          className="rounded-full p-1 text-[24px] font-light leading-none text-golden transition-opacity hover:opacity-60"
           aria-label="Close menu"
         >
           &times;
@@ -33,17 +35,21 @@ export default function SideMenu({ onClose }) {
       </div>
 
       <nav className="flex flex-col gap-3">
-        {menuItems.map((item) => (
-          <button
+        {menuItems.map((item, index) => (
+          <motion.button
             key={item.path}
+            type="button"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.04 + index * 0.03 }}
             onClick={() => navigate(item.path)}
-            className="flex items-center gap-3 text-left rounded-2xl hover:opacity-80 transition-opacity"
+            className="group flex items-center gap-3 rounded-2xl px-1 py-1 text-left transition-colors hover:bg-white/65"
           >
-            <img src={item.icon} alt="" aria-hidden="true" className="w-8 h-8 flex-shrink-0" />
-            <span className="text-burgundy font-medium text-[18px] leading-[1.1]">{item.label}</span>
-          </button>
+            <img src={item.icon} alt="" aria-hidden="true" className="h-8 w-8 flex-shrink-0 transition-transform duration-300 group-hover:scale-[1.04]" />
+            <span className="text-[18px] font-medium leading-[1.1] text-burgundy">{item.label}</span>
+          </motion.button>
         ))}
       </nav>
-    </div>
+    </motion.div>
   )
 }

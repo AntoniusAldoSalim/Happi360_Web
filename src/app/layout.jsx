@@ -1,5 +1,6 @@
-import './globals.css'
+﻿import './globals.css'
 import AuthBootstrap from '@/components/auth/AuthBootstrap'
+import AppProviders from '@/components/providers/AppProviders'
 
 export const metadata = {
   title: 'Happi360',
@@ -16,9 +17,11 @@ export default function RootLayout({ children }) {
           rel="stylesheet"
         />
       </head>
-      <body className="font-sans min-h-screen">
-        <AuthBootstrap />
-        {children}
+      <body className="min-h-screen font-sans antialiased">
+        <AppProviders>
+          <AuthBootstrap />
+          {children}
+        </AppProviders>
       </body>
     </html>
   )

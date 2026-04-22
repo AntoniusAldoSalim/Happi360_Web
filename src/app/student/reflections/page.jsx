@@ -1,28 +1,31 @@
-'use client'
+﻿'use client'
 
-import { useState, useEffect } from 'react'
+import { motion } from 'framer-motion'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import api from '@/lib/api'
+
 import Button from '@/components/ui/Button'
 import PageShell from '@/components/student/PageShell'
 import ReflectionListItem from '@/components/student/ReflectionListItem'
+import { PageLoadingState } from '@/components/ui/LoadingState'
+import api from '@/lib/api'
 
 export default function AllReflectionsPage() {
   const router = useRouter()
-  const [items, setItems]   = useState([])
-  const [page, setPage]     = useState(1)
+  const [items, setItems] = useState([])
+  const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
   const [loading, setLoading] = useState(true)
 
-  async function loadPage(p) {
+  async function loadPage(nextPage) {
     setLoading(true)
     try {
-      const res  = await api.get(`/api/student/reflections/?page=${p}`)
-      const data = Array.isArray(res.data) ? res.data : res.data.items ?? []
-      if (p === 1) {
+      const response = await api.get(`/api/student/reflections/?page=${nextPage}`)
+      const data = Array.isArray(response.data) ? response.data : response.data.items ?? []
+      if (nextPage === 1) {
         setItems(data)
       } else {
-        setItems((prev) => [...prev, ...data])
+        setItems((current) => [...current, ...data])
       }
       setHasMore(data.length === 20)
     } finally {
@@ -30,59 +33,52 @@ export default function AllReflectionsPage() {
     }
   }
 
-  useEffect(() => { loadPage(1) }, [])
+  useEffect(() => {
+    loadPage(1)
+  }, [])
 
   function loadMore() {
-    const next = page + 1
-    setPage(next)
-    loadPage(next)
+    const nextPage = page + 1
+    setPage(nextPage)
+    loadPage(nextPage)
+  }
+
+  if (loading && items.length === 0) {
+    return <PageLoadingState label="Loading your reflections..." detail="Gathering your history so it feels quick to browse and revisit." />
   }
 
   return (
     <PageShell onBack={() => router.back()}>
-      <div className="bg-white rounded-3xl shadow-md overflow-hidden">
-
-        {/* Burgundy header with banner */}
-        <div className="relative bg-burgundy px-8 h-20 flex items-center overflow-hidden">
-          <img src="/reflections-banner.png" alt="" aria-hidden="true"
-            className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none" />
-          <h1 className="text-white font-extrabold text-xl relative z-10">All Reflections</h1>
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="premium-surface overflow-hidden rounded-[34px]">
+        <div className="relative flex h-20 items-center overflow-hidden bg-burgundy px-8">
+          <img src="/reflections-banner.png" alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover pointer-events-none select-none" />
+          <h1 className="relative z-10 text-xl font-extrabold text-white">All Reflections</h1>
         </div>
 
-        {/* List area */}
-        {loading && items.length === 0 ? (
-          <p className="text-burgundy font-bold text-center py-10">Loading…</p>
-        ) : items.length === 0 ? (
-          <p className="text-burgundy/60 font-semibold text-center py-10 px-8">
-            No reflections yet. Start your first one from the home screen!
-          </p>
+        {items.length === 0 ? (
+          <p className="px-8 py-12 text-center text-sm font-semibold text-burgundy/55">No reflections yet. Start your first one from the home screen.</p>
         ) : (
           <div className="relative">
-            <div className="max-h-[520px] overflow-y-auto px-5 py-4 flex flex-col gap-3">
-              {items.map((item) => (
-                <ReflectionListItem
-                  key={item.date}
-                  date={item.date}
-                  dateFormatted={item.date_formatted}
-                  studentDone={item.student_done}
-                  parentDone={item.parent_done}
-                  extraDone={item.extra_done}
-                />
-              ))}
-              {hasMore && (
-                <div className="flex justify-center mt-2 pb-2">
-                  <Button variant="outline" onClick={loadMore} disabled={loading}>
-                    {loading ? 'Loading…' : 'Load more'}
+            <div className="max-h-[520px] overflow-y-auto px-5 py-4">
+              <div className="flex flex-col gap-3">
+                {items.map((item, index) => (
+                  <motion.div key={item.date} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.03 }}>
+                    <ReflectionListItem date={item.date} dateFormatted={item.date_formatted} studentDone={item.student_done} parentDone={item.parent_done} extraDone={item.extra_done} />
+                  </motion.div>
+                ))}
+              </div>
+              {hasMore ? (
+                <div className="mt-4 flex justify-center pb-2">
+                  <Button variant="outline" onClick={loadMore} loading={loading}>
+                    {loading ? 'Loading...' : 'Load more'}
                   </Button>
                 </div>
-              )}
+              ) : null}
             </div>
-            {/* Gradient fade-out at bottom */}
-            <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-b from-transparent to-white pointer-events-none" />
+            <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-b from-transparent to-white" />
           </div>
         )}
-
-      </div>
+      </motion.div>
     </PageShell>
   )
 }

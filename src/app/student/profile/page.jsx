@@ -94,8 +94,7 @@ export default function ProfilePage() {
   const [pwSaving, setPwSaving] = useState(false)
   const [passcodeMsg, setPasscodeMsg] = useState('')
   const [passcodeSaving, setPasscodeSaving] = useState(false)
-  const [revealedPasscode, setRevealedPasscode] = useState('')
-  const [copiedPasscode, setCopiedPasscode] = useState(false)
+  const maskedPasscode = ['', '', '', '']
 
   useEffect(() => {
     api
@@ -164,46 +163,25 @@ export default function ProfilePage() {
     }
   }
 
-  async function handleRevealPasscode() {
+  async function handleEmailPasscode() {
+    const parentEmail = profile?.parent_info?.email?.trim()
+    if (!parentEmail) {
+      setPasscodeMsg('Add and save a parent email before sending the passcode.')
+      return
+    }
+
     setPasscodeSaving(true)
     setPasscodeMsg('')
-    setCopiedPasscode(false)
     try {
-      const res = await api.get('/api/student/parent-passcode/')
-      setRevealedPasscode(res.data.passcode || '')
-      setPasscodeMsg(res.data.detail || 'Parent passcode ready to share.')
+      const res = await api.post('/api/student/parent-passcode/email/', {
+        email: parentEmail,
+      })
+      setPasscodeMsg(res.data?.detail || 'Parent passcode email sent.')
     } catch (err) {
       const detail = err.response?.data?.detail
-      setPasscodeMsg(detail?.message || detail || 'Could not load the parent passcode.')
+      setPasscodeMsg(detail?.message || detail || 'Could not email the parent passcode.')
     } finally {
       setPasscodeSaving(false)
-    }
-  }
-
-  async function handleRegeneratePasscode() {
-    setPasscodeSaving(true)
-    setPasscodeMsg('')
-    setCopiedPasscode(false)
-    try {
-      const res = await api.post('/api/student/parent-passcode/regenerate/')
-      setRevealedPasscode(res.data.passcode || '')
-      setPasscodeMsg(res.data.detail || 'A new parent passcode has been generated.')
-    } catch (err) {
-      const detail = err.response?.data?.detail
-      setPasscodeMsg(detail?.message || detail || 'Could not generate a new passcode.')
-    } finally {
-      setPasscodeSaving(false)
-    }
-  }
-
-  async function handleCopyPasscode() {
-    if (!revealedPasscode || !navigator?.clipboard) return
-    try {
-      await navigator.clipboard.writeText(revealedPasscode)
-      setCopiedPasscode(true)
-      setPasscodeMsg('Parent passcode copied.')
-    } catch {
-      setPasscodeMsg('Could not copy the passcode automatically.')
     }
   }
 
@@ -297,29 +275,26 @@ export default function ProfilePage() {
 
           <div className="flex flex-col gap-2">
             <label className="text-sm font-semibold text-burgundy">Parent Passcode</label>
-            <div className="flex items-center gap-3 flex-wrap">
-              <div className="flex gap-2">
-                {(revealedPasscode ? revealedPasscode.split('') : ['•', '•', '•', '•']).map((digit, index) => (
+            <div className="flex items-center gap-3 flex-wrap rounded-[22px] border border-burgundy/10 bg-[#FFF8F4] px-4 py-3">
+              <div className="flex gap-2" aria-hidden="true">
+                {maskedPasscode.map((_, index) => (
                   <div
                     key={index}
-                    className="w-9 h-9 rounded-full border border-burgundy/25 bg-white flex items-center justify-center text-sm font-extrabold text-burgundy"
+                    className="w-9 h-9 rounded-full border border-burgundy/20 bg-white flex items-center justify-center"
                   >
-                    {digit}
+                    <span className="h-2 w-2 rounded-full bg-burgundy/55" />
                   </div>
                 ))}
               </div>
-              <Button type="button" variant="orange" onClick={handleRevealPasscode} disabled={passcodeSaving}>
-                {passcodeSaving ? 'Loading...' : 'Show Parent Passcode'}
-              </Button>
-              <Button type="button" variant="outline" onClick={handleRegeneratePasscode} disabled={passcodeSaving}>
-                Generate New Passcode
-              </Button>
-              <Button type="button" variant="outline" onClick={handleCopyPasscode} disabled={!revealedPasscode}>
-                {copiedPasscode ? 'Copied' : 'Copy Code'}
+              <p className="min-w-[220px] flex-1 text-xs font-bold leading-5 text-burgundy/65">
+                For privacy, this code is only sent to your parent email and is not shown here.
+              </p>
+              <Button type="button" variant="orange" onClick={handleEmailPasscode} disabled={passcodeSaving}>
+                {passcodeSaving ? 'Sending...' : 'Email Code to Parent'}
               </Button>
             </div>
             <p className="text-xs font-bold text-burgundy/60">
-              Share this 4-digit code with your parent so they can unlock the parent reflection.
+              Your parent will use the emailed 4-digit code to unlock the parent reflection.
             </p>
             {passcodeMsg && <p className="text-xs font-bold text-burgundy/60 mt-1">{passcodeMsg}</p>}
           </div>

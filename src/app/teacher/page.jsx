@@ -1,57 +1,57 @@
-'use client'
+﻿'use client'
 
-import { useState, useEffect, useCallback } from 'react'
-import api from '@/lib/api'
+import { useCallback, useEffect, useState } from 'react'
+import { motion } from 'framer-motion'
+
 import FilterBar from '@/components/teacher/FilterBar'
 import StudentTable from '@/components/teacher/StudentTable'
+import { TableLoadingState } from '@/components/ui/LoadingState'
+import api from '@/lib/api'
 
 const defaultFilters = {
-  teacher:      '',
-  class_name:   '',
+  teacher_id: '',
+  class_name: '',
   points_order: '',
   active_order: '',
 }
 
 export default function TeacherHome() {
-  const [students, setStudents]   = useState([])
-  const [options, setOptions]     = useState({ teachers: [], classes: [] })
-  const [filters, setFilters]     = useState(defaultFilters)
+  const [students, setStudents] = useState([])
+  const [options, setOptions] = useState({ teachers: [], classes: [] })
+  const [filters, setFilters] = useState(defaultFilters)
   const [searchQuery, setSearchQuery] = useState('')
-  const [loading, setLoading]     = useState(true)
+  const [loading, setLoading] = useState(true)
 
-  // Load filter options on mount
   useEffect(() => {
-    api.get('/api/teacher/filters/').then((res) => setOptions(res.data))
+    api.get('/api/teacher/filters/').then((response) => setOptions(response.data))
   }, [])
 
-  const fetchStudents = useCallback(async (q, f) => {
+  const fetchStudents = useCallback(async (query, nextFilters) => {
     setLoading(true)
     try {
       const params = new URLSearchParams()
-      if (q)              params.set('q', q)
-      if (f.teacher)      params.set('teacher', f.teacher)
-      if (f.class_name)   params.set('class_name', f.class_name)
-      if (f.points_order) params.set('points_order', f.points_order)
-      if (f.active_order) params.set('active_order', f.active_order)
-      const res = await api.get(`/api/teacher/students/?${params}`)
-      setStudents(res.data)
+      if (query) params.set('q', query)
+      if (nextFilters.teacher_id) params.set('teacher_id', nextFilters.teacher_id)
+      if (nextFilters.class_name) params.set('class_name', nextFilters.class_name)
+      if (nextFilters.points_order) params.set('points_order', nextFilters.points_order)
+      if (nextFilters.active_order) params.set('active_order', nextFilters.active_order)
+      const response = await api.get(`/api/teacher/students/?${params}`)
+      setStudents(response.data)
     } finally {
       setLoading(false)
     }
   }, [])
 
-  // Initial load + refetch on filter change
   useEffect(() => {
     fetchStudents(searchQuery, filters)
-  }, [filters]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fetchStudents, filters])
 
-  // Initial load
   useEffect(() => {
     fetchStudents('', defaultFilters)
   }, [fetchStudents])
 
   function handleFilterChange(key, value) {
-    setFilters((prev) => ({ ...prev, [key]: value }))
+    setFilters((current) => ({ ...current, [key]: value }))
   }
 
   function handleSearch() {
@@ -59,22 +59,17 @@ export default function TeacherHome() {
   }
 
   return (
-    <main className="flex-1 px-8 py-6">
-      <div className="max-w-6xl mx-auto flex flex-col gap-4">
-        <FilterBar
-          filters={filters}
-          options={options}
-          onChange={handleFilterChange}
-          onSearch={handleSearch}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-        />
+    <main className="flex-1 px-6 py-6 md:px-8">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4">
+        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
+          <div className="mb-1 text-[11px] font-extrabold uppercase tracking-[0.18em] text-burgundy/45">Teacher Workspace</div>
+          <h1 className="text-[30px] font-extrabold leading-none text-burgundy">Student reflections, refined</h1>
+          <p className="mt-3 max-w-2xl text-sm font-semibold leading-6 text-burgundy/65">Search faster, sort more clearly, and move between students with less friction.</p>
+        </motion.div>
 
-        {loading ? (
-          <p className="text-burgundy font-bold text-center py-8">Loading…</p>
-        ) : (
-          <StudentTable students={students} />
-        )}
+        <FilterBar filters={filters} options={options} onChange={handleFilterChange} onSearch={handleSearch} searchQuery={searchQuery} onSearchChange={setSearchQuery} />
+
+        {loading ? <TableLoadingState title="Loading students..." columns={6} /> : <StudentTable students={students} />}
       </div>
     </main>
   )

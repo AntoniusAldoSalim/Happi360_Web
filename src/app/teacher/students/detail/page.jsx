@@ -130,6 +130,8 @@ function StudentDetailInner() {
                   <Field label="Last Name"            value={profile.parent_info.last_name} />
                   <Field label="Relationship"         value={profile.parent_info.relationship} />
                   <Field label="Mobile"               value={profile.parent_info.mobile_number} />
+                  <Field label="Email"                value={profile.parent_info.email} />
+                  <Field label="Parent Passcode"      value={profile.parent_info.passcode || 'Not generated yet'} />
                 </div>
               )}
 
